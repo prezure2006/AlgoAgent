@@ -19,6 +19,9 @@ class AttemptOut(BaseModel):
     is_correct: bool
     misconception: str | None
     created_at: datetime
+    geniffy_memory_id: str | None = None
+    mastery_status: str
+    corrected_at: datetime | None = None
 
     model_config = {"from_attributes": True}
 
@@ -38,3 +41,11 @@ class TutorNextResponse(BaseModel):
     hint: str
     follow_up_question: str
     difficulty: str
+class MasteryCheckRequest(BaseModel):
+    student_answer: str = Field(min_length=1, max_length=5000)
+    follow_up_question: str = Field(min_length=1, max_length=2000)
+
+class MasteryCheckResponse(BaseModel):
+    mastered: bool
+    evidence: str
+    feedback: str

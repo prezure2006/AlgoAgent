@@ -19,7 +19,10 @@ class TutorAnalysis(BaseModel):
     follow_up_question: str
     difficulty: str
 
-
+class MasteryEvaluation(BaseModel):
+    mastered: bool
+    evidence: str
+    feedback: str
 @lru_cache(maxsize=1)
 def get_gemini_client():
     """Create one shared Gemini client."""
@@ -103,4 +106,54 @@ IMPORTANT RULES:
 
     result = TutorAnalysis.model_validate_json(response.text)
 
+    return result.model_dump()
+def evaluate_mastery(
+    misconception: str,
+    follow_up_question: str,
+    student_answer: str,
+    language: str = "English",
+) -> dict:
+
+    client = get_gemini_client()
+
+    prompt = f"""
+You are evaluating whether a student has overcome a specific DSA misconception.
+
+Original misconception:
+{misconception}
+
+Question asked:
+{follow_up_question}
+
+Student's answer:
+{student_answer}
+
+Evaluate the answer carefully.
+
+Rules:
+- mastered=true only if the answer demonstrates correct conceptual understanding.
+- A vague, incomplete, guessed, or incorrect answer must be false.
+- Do not assume understanding without evidence.
+- Do not require exact wording.
+- Explain the evidence behind your decision.
+- Give constructive feedback.
+- Respond in {language}.
+
+Return valid JSON matching the requested schema.
+"""
+
+    response = client.models.generate_content(
+        model="gemini-3.8-flash",
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json",
+            response_json_schema=MasteryEvaluation.model_json_schema(),
+            temperature=0.2,
+        ),
+    )
+
+    if not response.text:
+        raise RuntimeError("Gemini returned an empty mastery evaluation.")
+
+    result = MasteryEvaluation.model_validate_json(response.text)
     return result.model_dump()

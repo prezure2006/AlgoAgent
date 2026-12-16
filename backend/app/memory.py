@@ -54,7 +54,6 @@ def recall(
 
     return str(result) if result else "Nothing relevant is known yet."
 
-
 def remember(
     student_id: str,
     reasoning: str,
@@ -62,33 +61,68 @@ def remember(
     misconception: str | None,
     problem_title: str,
     evidence_from_reasoning: str | None,
-) -> None:
+):
     space = space_for(student_id)
 
     content = (
+        f"Topic: {topic}. "
         f"Problem: {problem_title}. "
-f"Evidence from student's reasoning: "
-f"{evidence_from_reasoning or 'insufficient evidence'}."
+        f"Student's own reasoning: {reasoning}. "
+        f"Observed outcome: incorrect. "
+        f"AI-suggested misconception (unverified): "
+        f"{misconception or 'not yet classified'}. "
+        f"Evidence from student's reasoning: "
+        f"{evidence_from_reasoning or 'insufficient evidence'}. "
+        f"Mastery status: unresolved."
     )
 
     source = space.memories.add(
-        messages=[
-            {"role": "user", "content": content}
-        ],
+        messages=[{"role": "user", "content": content}],
+        labels={"topic": topic_label(topic)}
+    )
+   
+    print("GENIFFY ADD COMPLETED:", source, flush=True)
+    print("SOURCE ID:", source.id, flush=True)
+
+    print("WAITING FOR GENIFFY INDEXING...", flush=True)
+    space.sources.wait(source.id)
+    print("GENIFFY INDEXING COMPLETED", flush=True)
+
+    # Find the actual memories extracted from this source.
+    page = space.memories.list(
+        limit=50,
         labels={"topic": topic_label(topic)}
     )
 
-    # Wait until Geniffy has finished learning this source.
-    space.sources.wait(source.id)
+    matching_memories = [
+        item for item in page.memories
+        if item.source and item.source.id == source.id
+    ]
+
+    print("EXTRACTED MEMORIES:", flush=True)
+
+    for item in matching_memories:
+     print(
+        "MEMORY:",
+        item.id,
+        "|",
+        item.text,
+        flush=True
+     )
+    return matching_memories
 
 
 def forget(student_id: str) -> None:
     _client().forget_space(f"user_{student_id}")
 
 
+
+def get_memory(student_id: str, memory_id: str):
+    return space_for(student_id).memories.get(int(memory_id))
+
+
 def correct(student_id: str, memory_id: str, corrected_text: str):
-    """Correct a memory using its exact Geniffy memory ID."""
     return space_for(student_id).memories.correct(
-        memory_id,
+        int(memory_id),
         corrected_text
     )

@@ -19,3 +19,19 @@ class Attempt(Base):
     evidence_from_reasoning: Mapped[str | None] = mapped_column(
     Text, nullable=True
     )
+
+    # Geniffy memory linked to this attempt
+    geniffy_memory_id: Mapped[str | None] = mapped_column(
+        String(100), nullable=True
+    )
+
+    # unresolved / mastered
+    mastery_status: Mapped[str] = mapped_column(
+        String(30), default="unresolved"
+    )
+
+    corrected_at: Mapped[datetime | None] = mapped_column(
+        DateTime, nullable=True
+    )
+    
+

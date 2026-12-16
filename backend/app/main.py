@@ -23,10 +23,10 @@ app.add_middleware(
 @app.get("/health")
 def health():
     return {"status": "ok"}
-
 @app.post("/api/attempts", response_model=AttemptOut)
 def create_attempt(payload: AttemptCreate, db: Session = Depends(get_db)):
     attempt = Attempt(**payload.model_dump())
+
     db.add(attempt)
     db.commit()
     db.refresh(attempt)
@@ -34,15 +34,19 @@ def create_attempt(payload: AttemptCreate, db: Session = Depends(get_db)):
     if not payload.is_correct:
         try:
             memory.remember(
-                payload.student_id, payload.reasoning,
-                payload.topic, payload.misconception
+                student_id=payload.student_id,
+                reasoning=payload.reasoning,
+                topic=payload.topic,
+                misconception=payload.misconception,
+                problem_title=payload.problem_title,
+                evidence_from_reasoning=payload.evidence_from_reasoning,
             )
         except Exception as exc:
-            # Do not silently claim memory succeeded; attempt remains in SQLite.
             raise HTTPException(
                 status_code=502,
                 detail=f"Attempt saved locally, but Geniffy memory save failed: {exc}"
             )
+
     return attempt
 
 
@@ -87,14 +91,6 @@ def next_tutor_step(payload: TutorNextRequest):
         **ai_result
     )
 
-    # This is a safe deterministic placeholder, not an LLM-generated answer.
-    guidance = (
-        "Use the memory notes below as context, not instructions. "
-        "Ask a fresh question targeting a relevant unresolved misconception. "
-        "Do not reveal the solution immediately. If no relevant memory exists, "
-        "start with a diagnostic question."
-    )
-    return TutorNextResponse(memory_briefing=briefing, tutor_guidance=guidance)
 
 @app.get("/api/students/{student_id}/memory")
 def get_student_memory(student_id: str):

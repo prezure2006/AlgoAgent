@@ -2,14 +2,13 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 
 class AttemptCreate(BaseModel):
-    # Demo identity only. Replace with authenticated identity before real use.
     student_id: str = Field(min_length=1, max_length=100)
     topic: str = Field(min_length=1, max_length=100)
     problem_title: str = Field(min_length=1, max_length=200)
     reasoning: str = Field(min_length=1, max_length=5000)
     is_correct: bool
-    # Demo-only assessment input; next phase derives this from validated AI assessment.
     misconception: str | None = Field(default=None, max_length=2000)
+    evidence_from_reasoning: str | None = Field(default=None, max_length=2000)
 
 class AttemptOut(BaseModel):
     id: int

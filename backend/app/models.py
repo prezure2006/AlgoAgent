@@ -16,3 +16,6 @@ class Attempt(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc)
     )
+    evidence_from_reasoning: Mapped[str | None] = mapped_column(
+    Text, nullable=True
+    )

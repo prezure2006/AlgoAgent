@@ -59,15 +59,16 @@ def remember(
     student_id: str,
     reasoning: str,
     topic: str,
-    misconception: str | None
+    misconception: str | None,
+    problem_title: str,
+    evidence_from_reasoning: str | None,
 ) -> None:
     space = space_for(student_id)
 
     content = (
-        f"Topic: {topic}. "
-        f"Student's own reasoning: {reasoning}. "
-        f"Observed outcome: incorrect. "
-        f"Misconception: {misconception or 'not yet classified'}."
+        f"Problem: {problem_title}. "
+f"Evidence from student's reasoning: "
+f"{evidence_from_reasoning or 'insufficient evidence'}."
     )
 
     source = space.memories.add(

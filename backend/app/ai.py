@@ -34,7 +34,47 @@ def get_gemini_client():
 
     return genai.Client(api_key=settings.llm_api_key)
 
+def generate_with_fallback(client, prompt, schema, temperature):
+    config = types.GenerateContentConfig(
+        response_mime_type="application/json",
+        response_json_schema=schema.model_json_schema(),
+        temperature=temperature,
+    )
 
+    models = [
+        "gemini-3.8-flash",
+        "gemini-3.5-flash-lite",
+    ]
+
+    for index, model in enumerate(models):
+        try:
+            print(f"Trying Gemini model: {model}", flush=True)
+
+            return client.models.generate_content(
+                model=model,
+                contents=prompt,
+                config=config,
+            )
+
+        except Exception as exc:
+            error = str(exc).upper()
+
+            is_overload = (
+                "503" in error
+                or "UNAVAILABLE" in error
+                or "HIGH DEMAND" in error
+            )
+
+            if index == 0 and is_overload:
+                print(
+                    "Primary model unavailable. Trying fallback...",
+                    flush=True,
+                )
+                continue
+
+            raise
+
+    raise RuntimeError("All Gemini models failed.")
 def generate_tutor_response(
     topic: str,
     task: str,
@@ -91,15 +131,12 @@ IMPORTANT RULES:
 - Keep the response concise and practical.
 """
 
-    response = client.models.generate_content(
-        model="gemini-3.8-flash",
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_json_schema=TutorAnalysis.model_json_schema(),
-            temperature=0.4,
-        ),
-    )
+    response = generate_with_fallback(
+    client=client,
+    prompt=prompt,
+    schema=TutorAnalysis,
+    temperature=0.4,
+     )
 
     if not response.text:
         raise RuntimeError("Gemini returned an empty response.")
@@ -142,15 +179,12 @@ Rules:
 Return valid JSON matching the requested schema.
 """
 
-    response = client.models.generate_content(
-        model="gemini-3.8-flash",
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_json_schema=MasteryEvaluation.model_json_schema(),
-            temperature=0.2,
-        ),
-    )
+    response = generate_with_fallback(
+    client=client,
+    prompt=prompt,
+    schema=MasteryEvaluation,
+    temperature=0.2,
+     )
 
     if not response.text:
         raise RuntimeError("Gemini returned an empty mastery evaluation.")

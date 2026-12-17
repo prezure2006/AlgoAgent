@@ -205,9 +205,10 @@ export default function App() {
               ? "Attempt saved"
               : loading
                 ? "Processing..."
-                : "Save attempt"}
+                : !tutor
+                  ? "Get guidance first"
+                  : "Save attempt"}
           </button>
-
           <button
             type="button"
             className="secondary"

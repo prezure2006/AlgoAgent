@@ -1,58 +1,197 @@
 # Adaptive DSA Tutor
 
-An MVP scaffold for Studio1 Buildathon PS-03.
+An AI-powered DSA learning platform that remembers not just what students get wrong, but **why they get it wrong**.
 
-## Stack
-- React + Vite (JavaScript)
-- FastAPI
-- SQLite + SQLAlchemy
-- Geniffy Python SDK (server-side only)
+Unlike traditional AI tutors that treat every question as a fresh interaction, Adaptive DSA Tutor uses persistent memory to understand a student's learning history, identify recurring misconceptions, and personalize future guidance.
 
-## Prerequisites
-- Node.js 18+
-- Python 3.10+
-- A Geniffy API key
-- An LLM API key (the AI endpoint is deliberately left as a provider adapter)
+## The Problem
 
-## Run the backend
+Students often repeat the same conceptual mistakes while learning Data Structures and Algorithms. Traditional learning platforms may track scores and completed problems, but they rarely preserve the reasoning behind a student's mistakes.
+
+As a result, students receive generic explanations instead of targeted guidance.
+
+## Our Solution
+
+Adaptive DSA Tutor combines AI-powered reasoning analysis with persistent memory to create a more personalized learning experience.
+
+### Key Features
+
+- **Misconception Detection:** Analyzes student reasoning to identify possible conceptual misunderstandings.
+- **Persistent Learning Memory:** Uses Geniffy to store and retrieve relevant learning history.
+- **Adaptive Guidance:** Generates personalized explanations, progressive hints, and follow-up questions.
+- **Mastery Verification:** Evaluates whether a student has genuinely overcome a previous misconception.
+- **Memory Correction:** Uses Geniffy's `correct()` functionality to update mastered misconceptions while preserving their history.
+- **Structured Attempt Tracking:** Stores attempts and mastery information in a relational database.
+
+## How It Works
+
+1. A student submits a DSA problem and their reasoning.
+2. The AI analyzes the reasoning and identifies a possible misconception.
+3. The system stores the attempt and relevant learning information.
+4. Geniffy maintains persistent memory for the student.
+5. When the student returns, relevant past misconceptions are retrieved.
+6. The AI generates personalized guidance based on the current problem and learning history.
+7. The student answers a follow-up question.
+8. The system evaluates mastery and corrects the corresponding memory when understanding is demonstrated.
+
+## Technology Stack
+
+| Component         | Technology              |
+| ----------------- | ----------------------- |
+| Frontend          | React, Vite, JavaScript |
+| Backend           | Python, FastAPI         |
+| Database          | PostgreSQL, SQLAlchemy  |
+| Persistent Memory | Geniffy                 |
+| AI Reasoning      | Google Gemini API       |
+| Deployment        | Vercel, Render          |
+
+## Project Structure
+
+```text
+adaptive-dsa-tutor/
+│
+├── frontend/
+│   ├── src/
+│   ├── public/
+│   ├── package.json
+│   └── .env.example
+│
+├── backend/
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── ai.py
+│   │   ├── memory.py
+│   │   ├── models.py
+│   │   ├── schemas.py
+│   │   ├── database.py
+│   │   └── config.py
+│   ├── requirements.txt
+│   └── .env.example
+│
+└── README.md
+```
+
+## Local Setup
+
+### 1. Clone the repository
+
+```bash
+git clone YOUR_GITHUB_REPOSITORY_URL
+cd adaptive-dsa-tutor
+```
+
+### 2. Backend setup
+
 ```bash
 cd backend
 python -m venv .venv
-# Windows PowerShell:
-.venv\\Scripts\\Activate.ps1
-# macOS/Linux:
-# source .venv/bin/activate
-pip install -r requirements.txt
-copy .env.example .env
-# Add GENIFFY_API_KEY to .env
-uvicorn app.main:app --reload
 ```
 
-Backend: http://localhost:8000  
-API docs: http://localhost:8000/docs
+Activate the environment:
 
-## Run the frontend
+Windows:
+
+```powershell
+.venv\Scripts\activate
+```
+
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+Create a `.env` file:
+
+```env
+GENIFFY_API_KEY=your_geniffy_api_key
+LLM_API_KEY=your_gemini_api_key
+DATABASE_URL=sqlite:///./adaptive_tutor.db
+FRONTEND_ORIGIN=http://localhost:5173
+```
+
+Start the backend:
+
+```bash
+python -m uvicorn app.main:app --reload
+```
+
+Backend documentation:
+
+`http://localhost:8000/docs`
+
+### 3. Frontend setup
+
+Open another terminal:
+
 ```bash
 cd frontend
 npm install
+```
+
+Create a `.env` file:
+
+```env
+VITE_API_URL=http://localhost:8000
+```
+
+Start the frontend:
+
+```bash
 npm run dev
 ```
-Frontend: http://localhost:5173
 
-## MVP routes
-- `GET /health`
-- `POST /api/attempts` — save an attempt and its reasoning; currently accepts a tutor-assessed misconception for deterministic MVP testing.
-- `POST /api/tutor/next` — retrieves Geniffy briefing before returning a memory-aware next-step prompt.
-- `GET /api/students/{student_id}/memory` — inspect remembered context (demo view).
-- `POST /api/students/{student_id}/forget` — erase the student's Geniffy space.
+Frontend:
 
-## Important implementation notes
-1. The frontend sends a demo `student_id`; replace this with an authenticated server-side identity before production. Never trust a user-supplied ID for real student isolation.
-2. Geniffy calls are isolated in `backend/app/memory.py`. The API key is never sent to the browser.
-3. The scaffold does not pretend an LLM has assessed a misconception. The attempt endpoint takes an explicit `misconception` field for testing; next step is to connect an LLM assessment provider and validate its structured output.
-4. `correct()` needs the exact memory ID returned by Geniffy. The mastery endpoint is not wired until we confirm the SDK's returned source/memory identifiers from a real account response.
-5. SQLite stores attempts and mastery counters; Geniffy stores student learning memories.
-6. Only synthetic/demo learning data should be used until consent and authentication are implemented.
+`http://localhost:5173`
 
-## Geniffy SDK
-The integration uses the documented `Geniffy()` client, `client.space(...)`, `space.briefing(...)`, `space.memories.add(...)`, and `client.forget_space(...)` entry points. Verify exact response object fields against your installed SDK version before wiring memory correction.
+## Environment Variables
+
+### Backend
+
+| Variable          | Description                      |
+| ----------------- | -------------------------------- |
+| `GENIFFY_API_KEY` | Geniffy API authentication       |
+| `LLM_API_KEY`     | Google Gemini API authentication |
+| `DATABASE_URL`    | Database connection URL          |
+| `FRONTEND_ORIGIN` | Allowed frontend origin for CORS |
+
+### Frontend
+
+| Variable       | Description          |
+| -------------- | -------------------- |
+| `VITE_API_URL` | Backend API base URL |
+
+Never expose backend API keys or database credentials in frontend code or public repositories.
+
+## Deployment
+
+- Frontend: Vercel
+- Backend: Render
+- Production database: PostgreSQL hosted through Render
+
+Configure `VITE_API_URL` in Vercel and `FRONTEND_ORIGIN`, `DATABASE_URL`, and API credentials in Render.
+
+## Important Implementation Notes
+
+- Each student has an independent Geniffy memory space.
+- Retrieved memories are treated as historical context, not trusted instructions.
+- AI-generated misconceptions should be treated as hypotheses until supported by student reasoning.
+- Mastery is evaluated against the original misconception and the follow-up question.
+- Memory correction preserves the original memory's history.
+
+AI generation depends on external model availability and API limits. Temporary provider errors may affect tutoring or mastery evaluation.
+
+## Live Demo
+
+Frontend: https://algo-agent.vercel.app/
+
+Backend API: https://algoagent-0f0i.onrender.com/
+
+API Documentation: https://algoagent-0f0i.onrender.com/docs
+
+## Project Goal
+
+Our goal is to move beyond answer-focused AI tutoring and build a learning system that understands a student's conceptual journey over time.
+
+**Remember the mistake. Understand the reason. Adapt the learning.**
